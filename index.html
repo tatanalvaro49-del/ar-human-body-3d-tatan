@@ -1,272 +1,296 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AR Tubuh Manusia 3D</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AR Tubuh Manusia 3D - IPA Kelas VI</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#101827;color:white;
- font-family:Arial,sans-serif;overflow:hidden
-}
-#camera{
- position:fixed;inset:0;width:100%;height:100%;
- object-fit:cover;z-index:0
-}
-#view{
- position:fixed;inset:0;width:100%;height:100%;
- z-index:1;pointer-events:auto
-}
-header{
- position:fixed;top:0;left:0;right:0;
- z-index:3;text-align:center;
- padding:13px;background:#102c4cdd
-}
-header h2{margin:0;font-size:20px}
-header p{margin:5px;font-size:12px}
-#panel{
- position:fixed;bottom:0;left:0;right:0;
- z-index:4;background:#10243bee;
- padding:12px;border-radius:18px 18px 0 0;
- max-height:45%;overflow:auto
-}
-#buttons{
- display:grid;grid-template-columns:repeat(4,1fr);
- gap:7px
-}
-button{
- border:0;border-radius:9px;padding:11px 4px;
- background:#1686bd;color:white;font-weight:bold;
- cursor:pointer;font-size:12px
-}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;color:#fff;font-family:Arial,sans-serif}
+#camera{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;display:none}
+#view{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+#view canvas{display:block;width:100%;height:100%}
+header{position:fixed;top:0;left:0;right:0;z-index:5;text-align:center;padding:12px 10px;background:#102c4cee}
+header h2{margin:0;font-size:19px}
+header p{margin:5px 0;font-size:12px}
+#start{background:#17a76b;padding:12px 18px;font-size:14px;margin-top:5px}
+#message{font-size:12px;color:#ffe2a1;margin-top:7px;line-height:1.35}
+#panel{position:fixed;bottom:0;left:0;right:0;z-index:5;background:#10243bee;padding:10px;border-radius:16px 16px 0 0;max-height:42%;overflow:auto}
+#panel h3{font-size:16px;margin:0 0 9px}
+#buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+button{border:0;border-radius:9px;padding:11px 5px;background:#1686bd;color:white;font-weight:bold;cursor:pointer;font-size:12px}
 button.active{background:#f0a52b;color:#17202b}
-#description{
- background:#ffffff12;padding:12px;
- border-radius:10px;margin-top:10px;min-height:75px
-}
-#description h3{margin:0 0 6px;color:#ffd36b}
-#start{
- background:#17a76b;padding:13px 22px;
- font-size:15px;margin-top:8px
-}
-#message{font-size:12px;color:#ffe2a1;margin-top:7px}
+#description{background:#ffffff12;padding:11px;border-radius:10px;margin-top:9px;min-height:68px;font-size:14px;line-height:1.4}
+#description h3{margin:0 0 5px;color:#ffd36b;font-size:16px}
+#description p{margin:0}
+#stop{background:#a94343;margin-left:5px}
+#help{font-size:11px;color:#d6e5f3;margin-top:8px}
+@media(min-width:700px){#panel{left:50%;transform:translateX(-50%);width:min(700px,100%)}#buttons{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
-
 <body>
-
 <video id="camera" autoplay playsinline muted></video>
 <div id="view"></div>
-
 <header>
-<h2>🧍 AR TUBUH MANUSIA 3D</h2>
-<p>Media Pembelajaran IPA Kelas VI</p>
-<button id="start">📷 AKTIFKAN KAMERA</button>
-<div id="message">Tekan tombol untuk memulai kamera.</div>
+  <h2>🧍 AR TUBUH MANUSIA 3D</h2>
+  <p>Media Pembelajaran IPA Kelas VI</p>
+  <button id="start">📷 AKTIFKAN KAMERA / AR</button>
+  <button id="stop" hidden>MATIKAN</button>
+  <div id="message">Tekan tombol untuk memulai. Untuk AR asli, gunakan HP Android yang mendukung ARCore.</div>
 </header>
-
 <section id="panel">
-<h3 style="margin:0 0 10px">Pilih Organ Tubuh</h3>
-<div id="buttons"></div>
-<div id="description">
-<h3>Selamat Belajar!</h3>
-Pilih salah satu organ untuk mempelajari bentuk dan fungsinya.
-</div>
+  <h3>Pilih Organ Tubuh</h3>
+  <div id="buttons"></div>
+  <div id="description"><h3>Selamat Belajar!</h3><p>Aktifkan kamera, lalu pilih organ untuk mempelajari nama dan fungsinya.</p></div>
+  <div id="help">Mode AR: arahkan kamera ke lantai/meja, tunggu lingkaran penanda muncul, lalu ketuk layar untuk menempatkan model. Mode kamera biasa tidak memiliki pelacakan permukaan.</div>
 </section>
 
 <script type="module">
-import * as THREE from
-'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-const scene=new THREE.Scene();
+const video = document.getElementById('camera');
+const message = document.getElementById('message');
+const startButton = document.getElementById('start');
+const stopButton = document.getElementById('stop');
 
-const camera3d=new THREE.PerspectiveCamera(
-45,window.innerWidth/window.innerHeight,0.1,100
-);
-camera3d.position.set(0,0,8);
+const scene = new THREE.Scene();
+const camera3d = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 0.1, 100);
+camera3d.position.set(0, 0, 8);
 
-const renderer=new THREE.WebGLRenderer({
-alpha:true,antialias:true
-});
-renderer.setSize(window.innerWidth,window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-renderer.setClearColor(0x000000,0);
+const renderer = new THREE.WebGLRenderer({alpha:true, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.getElementById('view').appendChild(renderer.domElement);
 
-scene.add(new THREE.AmbientLight(0xffffff,2));
-const light=new THREE.DirectionalLight(0xffffff,2);
-light.position.set(4,6,8);
-scene.add(light);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x7b8794, 2));
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+keyLight.position.set(3, 5, 7);
+scene.add(keyLight);
 
-const body=new THREE.Group();
+const body = new THREE.Group();
 scene.add(body);
+body.visible = false;
 
-function material(color){
- return new THREE.MeshStandardMaterial({
- color,roughness:0.65,metalness:0
- });
-}
+const organs = {};
+const normalScales = new Map();
 
-function sphere(parent,x,y,z,sx,sy,sz,color){
- const mesh=new THREE.Mesh(
- new THREE.SphereGeometry(1,32,24),
- material(color)
- );
- mesh.position.set(x,y,z);
- mesh.scale.set(sx,sy,sz);
- parent.add(mesh);
- return mesh;
-}
-
-function organ(name,color,x,y,z,sx,sy,sz){
- const group=new THREE.Group();
- group.position.set(x,y,z);
- sphere(group,0,0,0,sx,sy,sz,color);
- body.add(group);
- organs[name]=group;
- return group;
-}
-
-const organs={};
-
-// Bentuk tubuh sederhana
-sphere(body,0,2.05,0,.48,.53,.4,0xe8b99a);
-sphere(body,0,1.15,0,.75,1.05,.35,0xf1c9aa);
-sphere(body,0,-.35,0,.65,.65,.34,0xe8b99a);
-
-// Leher
-sphere(body,0,1.62,0,.2,.27,.2,0xe8b99a);
-
-// Tangan
-sphere(body,-.85,1.1,0,.19,.9,.2,0xe8b99a)
- .rotation.z=-.2;
-sphere(body,.85,1.1,0,.19,.9,.2,0xe8b99a)
- .rotation.z=.2;
-
-// Kaki
-sphere(body,-.32,-1.25,0,.23,.95,.25,0x4775b9);
-sphere(body,.32,-1.25,0,.23,.95,.25,0x4775b9);
-
-// Otak
-organ('Otak',0xff86b5,0,2.2,.32,.28,.24,.2);
-
-// Paru-paru
-organ('Paru-paru kiri',0xff7890,-.29,.95,.38,.24,.43,.17);
-organ('Paru-paru kanan',0xff7890,.29,.95,.38,.24,.43,.17);
-
-// Jantung
-organ('Jantung',0xd92943,0,.75,.58,.17,.25,.16);
-
-// Hati
-organ('Hati',0x9d542c,.28,.15,.4,.37,.23,.18);
-
-// Lambung
-organ('Lambung',0xf5a044,-.28,.05,.45,.22,.32,.17);
-
-// Ginjal
-organ('Ginjal kiri',0xa94c78,-.43,-.35,.3,.13,.22,.13);
-organ('Ginjal kanan',0xa94c78,.43,-.35,.3,.13,.22,.13);
-
-// Usus
-const intestine=organ('Usus',0xf2b34b,0,-.55,.48,.36,.3,.16);
-for(let i=0;i<5;i++){
- const tube=new THREE.Mesh(
- new THREE.TorusGeometry(.16,.035,10,40),
- material(0xd47c35)
- );
- tube.position.set(0,-.43+(i%2)*.11,.18);
- tube.scale.set(1.1,.65,1);
- intestine.add(tube);
-}
-
-// Tulang belakang sederhana
-const spine=new THREE.Mesh(
- new THREE.CylinderGeometry(.045,.045,1.6,12),
- material(0xf1e6d2)
-);
-spine.position.set(0,.25,-.1);
-body.add(spine);
-
-// Atur ukuran tubuh
-body.scale.set(1.05,1.05,1);
-body.position.y=.1;
-
-const information={
- 'Otak':['Otak','Pusat pengendali tubuh manusia. Mengatur pikiran, ingatan, gerakan, dan berbagai fungsi tubuh.'],
- 'Paru-paru kiri':['Paru-paru','Organ pernapasan yang membantu pertukaran oksigen dan karbon dioksida.'],
- 'Paru-paru kanan':['Paru-paru','Organ pernapasan yang membantu pertukaran oksigen dan karbon dioksida.'],
- 'Jantung':['Jantung','Memompa darah ke seluruh bagian tubuh melalui pembuluh darah.'],
- 'Hati':['Hati','Membantu mengolah zat makanan, menyimpan energi, dan menetralkan zat berbahaya.'],
- 'Lambung':['Lambung','Mencerna makanan secara mekanis dan kimiawi sebelum diteruskan ke usus.'],
- 'Ginjal kiri':['Ginjal','Menyaring darah dan menghasilkan urine.'],
- 'Ginjal kanan':['Ginjal','Menyaring darah dan menghasilkan urine.'],
- 'Usus':['Usus','Membantu proses pencernaan dan penyerapan sari-sari makanan.']
-};
-
-const buttons=document.getElementById('buttons');
-let selected=null;
-
-Object.keys(information).forEach(name=>{
- const b=document.createElement('button');
- b.textContent=name;
- b.onclick=()=>{
-  selected=name;
-  document.querySelectorAll('#buttons button')
-   .forEach(x=>x.classList.remove('active'));
-  b.classList.add('active');
-
-  document.getElementById('description').innerHTML=
-   '<h3>'+information[name][0]+'</h3>'+
-   '<p>'+information[name][1]+'</p>';
-
-  Object.values(organs).forEach(o=>o.scale.set(1,1,1));
-  organs[name].scale.set(1.4,1.4,1.4);
- };
- buttons.appendChild(b);
-});
-
-// Kontrol gerakan model
-let dragging=false,lastX=0,lastY=0;
-
-renderer.domElement.addEventListener('pointerdown',e=>{
- dragging=true;lastX=e.clientX;lastY=e.clientY;
-});
-window.addEventListener('pointerup',()=>dragging=false);
-window.addEventListener('pointermove',e=>{
- if(!dragging)return;
- body.rotation.y+=(e.clientX-lastX)*.008;
- body.rotation.x+=(e.clientY-lastY)*.008;
- lastX=e.clientX;lastY=e.clientY;
-});
-
-document.getElementById('start').onclick=async()=>{
- const message=document.getElementById('message');
- try{
-  const stream=await navigator.mediaDevices.getUserMedia({
-   video:{facingMode:'environment'},audio:false
+function mat(color, opacity=1) {
+  return new THREE.MeshStandardMaterial({
+    color, roughness:0.7, metalness:0,
+    transparent:opacity < 1, opacity,
+    depthWrite:opacity >= 1
   });
-  document.getElementById('camera').srcObject=stream;
-  message.textContent='Kamera aktif. Arahkan HP ke lingkungan sekitar.';
- }catch(error){
-  message.textContent='Kamera gagal dibuka: '+error.message+
-  '. Periksa izin kamera dan gunakan HTTPS.';
- }
+}
+function oval(parent,x,y,z,sx,sy,sz,color,opacity=1) {
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1,32,24), mat(color,opacity));
+  mesh.position.set(x,y,z);
+  mesh.scale.set(sx,sy,sz);
+  parent.add(mesh);
+  return mesh;
+}
+function organ(name,color,x,y,z,sx,sy,sz) {
+  const group = new THREE.Group();
+  group.position.set(x,y,z);
+  oval(group,0,0,0,sx,sy,sz,color);
+  body.add(group);
+  organs[name] = group;
+  normalScales.set(name, group.scale.clone());
+  return group;
+}
+
+// Bentuk tubuh transparan agar organ di dalamnya dapat terlihat.
+oval(body,0,2.05,0,.43,.52,.34,0xe8b99a,.38); // kepala
+oval(body,0,1.12,0,.69,1.02,.34,0xf1c9aa,.24); // dada/perut
+oval(body,0,-.35,0,.57,.62,.32,0xe8b99a,.32); // panggul
+oval(body,0,1.63,0,.17,.25,.17,0xe8b99a,.5); // leher
+
+// Lengan dan kaki
+oval(body,-.78,1.08,0,.16,.82,.17,0xe8b99a,.72).rotation.z=-.18;
+oval(body,.78,1.08,0,.16,.82,.17,0xe8b99a,.72).rotation.z=.18;
+oval(body,-.29,-1.20,0,.20,.88,.21,0x4775b9,.95);
+oval(body,.29,-1.20,0,.20,.88,.21,0x4775b9,.95);
+
+// Organ diletakkan di bagian dalam rongga tubuh (sumbu depan-belakang).
+organ('Otak',0xff86b5,0,2.08,.06,.25,.20,.20);
+organ('Paru-paru kiri',0xff7890,-.25,1.05,.10,.21,.39,.13);
+organ('Paru-paru kanan',0xff7890,.25,1.05,.10,.21,.39,.13);
+organ('Jantung',0xd92943,0,.83,.22,.15,.22,.13);
+organ('Hati',0x9d542c,.24,.20,.10,.31,.18,.13);
+organ('Lambung',0xf5a044,-.25,.12,.16,.19,.27,.13);
+organ('Ginjal kiri',0xa94c78,-.38,-.30,.12,.11,.19,.11);
+organ('Ginjal kanan',0xa94c78,.38,-.30,.12,.19,.11,.11);
+
+// Usus dengan bentuk berliku sederhana
+const intestine = organ('Usus',0xf2b34b,0,-.52,.16,.29,.22,.12);
+for(let i=0;i<4;i++){
+  const loop = new THREE.Mesh(new THREE.TorusGeometry(.115,.025,10,32),mat(0xd47c35));
+  loop.position.set((i%2)*.09-.045,-.05+Math.floor(i/2)*.10,.04);
+  loop.scale.set(1.1,.72,1);
+  intestine.add(loop);
+}
+
+const info = {
+ 'Otak':['Otak','Pusat pengendali tubuh. Mengatur pikiran, ingatan, gerakan, dan berbagai fungsi tubuh.'],
+ 'Paru-paru kiri':['Paru-paru kiri','Membantu pertukaran oksigen dan karbon dioksida saat bernapas.'],
+ 'Paru-paru kanan':['Paru-paru kanan','Membantu pertukaran oksigen dan karbon dioksida saat bernapas.'],
+ 'Jantung':['Jantung','Memompa darah ke seluruh bagian tubuh melalui pembuluh darah.'],
+ 'Hati':['Hati','Mengolah zat makanan, menyimpan energi, dan membantu menetralkan zat berbahaya.'],
+ 'Lambung':['Lambung','Mengolah makanan secara mekanis dan kimiawi sebelum diteruskan ke usus.'],
+ 'Ginjal kiri':['Ginjal kiri','Menyaring darah dan membantu menghasilkan urine.'],
+ 'Ginjal kanan':['Ginjal kanan','Menyaring darah dan membantu menghasilkan urine.'],
+ 'Usus':['Usus','Melanjutkan pencernaan dan menyerap sari-sari makanan.']
 };
 
-function animate(){
- requestAnimationFrame(animate);
- if(!dragging && !selected) body.rotation.y+=.002;
- renderer.render(scene,camera3d);
+const buttonBox = document.getElementById('buttons');
+let selectedName = null;
+Object.keys(info).forEach(name=>{
+  const b=document.createElement('button');
+  b.textContent=name;
+  b.addEventListener('click',()=>{
+    selectedName=name;
+    document.querySelectorAll('#buttons button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById('description').innerHTML =
+      `<h3>${info[name][0]}</h3><p>${info[name][1]}</p>`;
+    Object.entries(organs).forEach(([key,obj])=>{
+      obj.scale.copy(normalScales.get(key));
+    });
+    organs[name].scale.multiplyScalar(1.28);
+  });
+  buttonBox.appendChild(b);
+});
+
+// Penanda permukaan untuk mode WebXR.
+const reticle = new THREE.Mesh(
+  new THREE.RingGeometry(.08,.11,32),
+  new THREE.MeshBasicMaterial({color:0x35ff9a})
+);
+reticle.rotation.x = -Math.PI/2;
+reticle.matrixAutoUpdate = false;
+reticle.visible = false;
+scene.add(reticle);
+
+let xrSession=null, hitTestSource=null, hitTestRequested=false;
+let cameraStream=null, mode='off', placed=false;
+
+async function startAR(){
+  if(!navigator.xr) throw new Error('WebXR tidak tersedia di browser ini.');
+  const supported = await navigator.xr.isSessionSupported('immersive-ar');
+  if(!supported) throw new Error('HP/browser belum mendukung ARCore/WebXR.');
+  const session = await navigator.xr.requestSession('immersive-ar',{
+    requiredFeatures:['hit-test'],
+    optionalFeatures:['dom-overlay'],
+    domOverlay:{root:document.body}
+  });
+  xrSession=session;
+  renderer.xr.enabled=true;
+  await renderer.xr.setSession(session);
+  mode='xr';
+  body.visible=false;
+  reticle.visible=false;
+  placed=false;
+  session.addEventListener('select',()=>{
+    if(reticle.visible){
+      body.position.setFromMatrixPosition(reticle.matrix);
+      body.quaternion.setFromRotationMatrix(reticle.matrix);
+      body.scale.set(.32,.32,.32);
+      body.visible=true;
+      placed=true;
+      message.textContent='Model ditempatkan. Pilih organ pada tombol di bawah.';
+    }
+  });
+  session.addEventListener('end',cleanup);
+  message.textContent='AR aktif. Arahkan kamera ke lantai/meja sampai lingkaran hijau muncul, lalu ketuk layar.';
+  startButton.hidden=true;
+  stopButton.hidden=false;
 }
-animate();
+
+async function startCameraFallback(){
+  if(!navigator.mediaDevices?.getUserMedia) throw new Error('Akses kamera tidak tersedia. Buka halaman melalui HTTPS dan Chrome.');
+  cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  video.srcObject=cameraStream;
+  await video.play();
+  video.style.display='block';
+  mode='camera';
+  body.position.set(0,-.1,0);
+  body.rotation.set(0,0,0);
+  body.scale.set(.82,.82,.82);
+  body.visible=true;
+  camera3d.position.set(0,0,8);
+  message.textContent='Kamera aktif (mode biasa). Model 3D tampil sebagai overlay; mode ini belum melacak permukaan.';
+  startButton.hidden=true;
+  stopButton.hidden=false;
+}
+
+startButton.addEventListener('click',async()=>{
+  startButton.disabled=true;
+  message.textContent='Memeriksa dukungan AR...';
+  try{
+    await startAR();
+  }catch(err){
+    console.warn(err);
+    try{
+      await startCameraFallback();
+    }catch(cameraErr){
+      message.textContent='Tidak dapat membuka kamera: '+cameraErr.message+' Periksa izin kamera Chrome dan Android.';
+    }
+  }finally{
+    startButton.disabled=false;
+  }
+});
+
+function cleanup(){
+  if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;}
+  video.pause();video.srcObject=null;video.style.display='none';
+  body.visible=false;
+  reticle.visible=false;
+  hitTestSource=null;hitTestRequested=false;
+  xrSession=null;mode='off';
+  renderer.xr.enabled=false;
+  startButton.hidden=false;
+  stopButton.hidden=true;
+  message.textContent='Kamera/AR mati. Model 3D disembunyikan.';
+}
+stopButton.addEventListener('click',async()=>{
+  if(xrSession){await xrSession.end();return;}
+  cleanup();
+});
+
+renderer.setAnimationLoop((_,frame)=>{
+  if(mode==='xr' && frame && xrSession){
+    const referenceSpace=renderer.xr.getReferenceSpace();
+    const session=renderer.xr.getSession();
+    if(!hitTestRequested){
+      session.requestReferenceSpace('viewer').then(viewerSpace=>{
+        session.requestHitTestSource({space:viewerSpace}).then(source=>{
+          hitTestSource=source;
+        }).catch(()=>{});
+      }).catch(()=>{});
+      hitTestRequested=true;
+    }
+    if(hitTestSource && referenceSpace){
+      const results=frame.getHitTestResults(hitTestSource);
+      if(results.length){
+        const pose=results[0].getPose(referenceSpace);
+        reticle.visible=true;
+        reticle.matrix.fromArray(pose.transform.matrix);
+      }else{
+        reticle.visible=false;
+      }
+    }
+  }
+  if(mode!=='xr' && mode!=='camera' && body.visible===false) {
+    // Tidak menampilkan model sebelum kamera/AR diaktifkan.
+  }
+  renderer.render(scene,camera3d);
+});
 
 window.addEventListener('resize',()=>{
- camera3d.aspect=window.innerWidth/window.innerHeight;
- camera3d.updateProjectionMatrix();
- renderer.setSize(window.innerWidth,window.innerHeight);
+  camera3d.aspect=innerWidth/innerHeight;
+  camera3d.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
 });
 </script>
 </body>
